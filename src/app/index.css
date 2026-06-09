@@ -1,0 +1,37 @@
+/* Import custom animations */
+@import './animations.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================
+   BASE THEME
+   ========================= */
+@layer base {
+  html {
+    background-color: white;
+    color: rgb(15, 23, 42); /* slate-900 */
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: inherit;
+    color: inherit;
+  }
+
+  /* =========================
+     INPUT TEXT COLORS
+     ========================= */
+  input,
+  textarea,
+  select {
+    color: rgb(15, 23, 42); /* slate-900 */
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(148, 163, 184); /* slate-400 */
+  }
+}
+

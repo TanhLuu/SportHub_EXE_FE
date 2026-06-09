@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SportHub Manager - Nền tảng quản lý thể thao chuyên nghiệp" />
+    <title>SportHub Manager</title>
+    
+    <!-- Theme initialization script - runs before React to prevent flicker -->
+    <script>
+      (function() {
+        try {
+          // Get theme from localStorage or system preference
+          let theme = localStorage.getItem('theme');
+          
+          if (!theme) {
+            // Check system preference
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            theme = prefersDark ? 'dark' : 'light';
+          }
+          
+          // Apply theme immediately
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {
+        }
+      })();
+    </script>
+    
+    <style>
+      /* Smooth color transitions for theme changes */
+      html {
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+      
+      /* Prevent flash of unstyled content */
+      #root {
+        min-height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>
