@@ -21,7 +21,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
     setLoading(true);
 
     try {
-      await userApi.register({ email, fullName });
+      await (userApi as any).register({ email, fullName });
       setSuccess(true);
       setMessage("Tạo tài khoản thành công! Vui lòng kiểm tra email để kích hoạt tài khoản.");
       setEmail("");
