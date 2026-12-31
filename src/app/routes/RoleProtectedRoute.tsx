@@ -14,17 +14,20 @@ export default function RoleProtectedRoute({ allow, children }: Props) {
     return <Navigate to="/login" replace />;
   }
 
-  try {
-    const decoded = decodeToken(token);
-    const role = getRoleFromPayload(decoded);
+  const role = readRole(token);
 
-    if (!allow.includes(role)) {
-      return <Navigate to="/login" replace />;
-    }
-
-    return children;
-  } catch {
+  if (role === null) {
     localStorage.clear();
     return <Navigate to="/login" replace />;
   }
+
+  return allow.includes(role) ? children : <Navigate to="/login" replace />;
 }
+
+const readRole = (token: string): AppRole | null => {
+  try {
+    return getRoleFromPayload(decodeToken(token));
+  } catch {
+    return null;
+  }
+};

@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { BuildingStorefrontIcon, PencilIcon, ExclamationTriangleIcon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
 import { venueApi } from "../api/venueApi";
 import type { VenueResponse, UpdateVenueRequest } from "../types/venue.types";
 import { decodeToken, getRoleFromPayload } from "../../../shared/utils/jwt";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 export default function VenueProfilePage() {
   const [loading, setLoading] = useState(true);
@@ -21,16 +22,7 @@ export default function VenueProfilePage() {
   const role = getRoleFromPayload(user);
   const defaultVenueId = (user?.venueId as string) || "";
 
-  useEffect(() => {
-    if (role === "Manager" && defaultVenueId) {
-      setVenueId(defaultVenueId);
-      loadVenue(defaultVenueId);
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadVenue = async (vid: string) => {
+  const loadVenue = useCallback(async (vid: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -42,12 +34,21 @@ export default function VenueProfilePage() {
         phone: data.phone,
         ownerName: data.ownerName,
       });
-    } catch (err: any) {
+    } catch {
       setError("Không tìm thấy thông tin quán.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (role === "Manager" && defaultVenueId) {
+      setVenueId(defaultVenueId);
+      loadVenue(defaultVenueId);
+    } else {
+      setLoading(false);
+    }
+  }, [role, defaultVenueId, loadVenue]);
 
   const handleSave = async () => {
     if (!venueId) return;
@@ -59,8 +60,8 @@ export default function VenueProfilePage() {
       setVenue(updated);
       setEditing(false);
       setSuccess("Cập nhật thông tin quán thành công!");
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Cập nhật thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Cập nhật thất bại."));
     } finally {
       setSaving(false);
     }
@@ -144,23 +145,23 @@ export default function VenueProfilePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4">
-              {[
+              {([
                 { label: "Tên quán", key: "name" },
                 { label: "Địa chỉ", key: "address" },
                 { label: "Số điện thoại", key: "phone" },
                 { label: "Tên chủ quán", key: "ownerName" },
-              ].map(({ label, key }) => (
+              ] as const).map(({ label, key }) => (
                 <div key={key}>
                   <label className="block text-xs font-semibold text-slate-500 mb-1">{label}</label>
                   {editing ? (
                     <input
                       type="text"
-                      value={form[key as keyof UpdateVenueRequest] || ""}
+                      value={form[key] || ""}
                       onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ) : (
-                    <p className="text-sm font-medium text-slate-800">{(venue as any)[key] || "—"}</p>
+                    <p className="text-sm font-medium text-slate-800">{venue[key] || "—"}</p>
                   )}
                 </div>
               ))}

@@ -1,4 +1,5 @@
-﻿// src/features/auth/components/ChangePasswordModal.tsx
+import { getErrorMessage } from "../../../shared/utils/errors";
+// src/features/auth/components/ChangePasswordModal.tsx
 import { useMemo } from "react";
 import { authApi } from "../api/authApi";
 import { useFormState } from "../hooks/useFormState";
@@ -85,9 +86,9 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
         localStorage.removeItem("refreshToken");
         window.location.href = "/login";
       }, 2000);
-    } catch (err: any) {
+    } catch (err) {
       setMessage(
-        err.response?.data?.message || "Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại."
+        getErrorMessage(err, "Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại.")
       );
     } finally {
       setLoading(false);

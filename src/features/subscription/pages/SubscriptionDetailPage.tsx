@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { StarIcon, ClockIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
 import { subscriptionApi } from "../api/subscriptionApi";
 import type { SubscriptionResponse, SubscriptionHistoryItem } from "../types/subscription.types";
 import { decodeToken, getRoleFromPayload } from "../../../shared/utils/jwt";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 const PLAN_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   Basic: { bg: "#f1f5f9", text: "#475569", border: "#e2e8f0" },
@@ -38,16 +39,7 @@ export default function SubscriptionDetailPage() {
   const role = getRoleFromPayload(user);
   const defaultVenueId = (user?.venueId as string) || "";
 
-  useEffect(() => {
-    if (role === "Manager" && defaultVenueId) {
-      setVenueInput(defaultVenueId);
-      loadSubscription(defaultVenueId);
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadSubscription = async (vid: string) => {
+  const loadSubscription = useCallback(async (vid: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -57,12 +49,21 @@ export default function SubscriptionDetailPage() {
       ]);
       setCurrent(cur);
       setHistory(hist);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Không tìm thấy thông tin gói dịch vụ.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Không tìm thấy thông tin gói dịch vụ."));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (role === "Manager" && defaultVenueId) {
+      setVenueInput(defaultVenueId);
+      loadSubscription(defaultVenueId);
+    } else {
+      setLoading(false);
+    }
+  }, [role, defaultVenueId, loadSubscription]);
 
   const handleSearch = () => {
     const vid = venueInput.trim();

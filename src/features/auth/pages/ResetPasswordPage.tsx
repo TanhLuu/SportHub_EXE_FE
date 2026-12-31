@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { authApi } from "../api/authApi";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -23,8 +24,8 @@ export default function ResetPasswordPage() {
       await authApi.resetPassword(token, password);
       setMessage("Reset mật khẩu thành công. Vui lòng đăng nhập lại.");
       setTimeout(() => navigate("/login"), 2000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Reset password failed");
+    } catch (err) {
+      setError(getErrorMessage(err, "Reset password failed"));
     }
   };
 

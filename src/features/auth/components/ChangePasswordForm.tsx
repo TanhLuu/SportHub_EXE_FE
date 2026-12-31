@@ -9,6 +9,7 @@ import {
   PasswordInput,
   PasswordRequirements,
 } from "./form";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 export default function ChangePasswordForm() {
   const {
@@ -79,10 +80,9 @@ export default function ChangePasswordForm() {
         localStorage.removeItem("refreshToken");
         window.location.href = "/login";
       }, 2000);
-    } catch (err: any) {
+    } catch (err) {
       setMessage(
-        err.response?.data?.message ||
-          "Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại."
+        getErrorMessage(err, "Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại.")
       );
     } finally {
       setLoading(false);

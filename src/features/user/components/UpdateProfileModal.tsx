@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+import { notifyError } from "../../../shared/utils/notify";
+import { useState, useEffect } from "react";
 import { userApi } from "../api/userApi";
 import { XMarkIcon, PencilIcon } from "@heroicons/react/24/outline";
 import type { MyProfile } from "../types/user";
@@ -35,6 +36,7 @@ export default function UpdateProfileModal({ isOpen, onClose }: UpdateProfileMod
       setEmail(data.email);
       setFullName(data.fullName);
     } catch (error) {
+      notifyError(error);
     } finally {
       setLoading(false);
     }
@@ -58,7 +60,8 @@ export default function UpdateProfileModal({ isOpen, onClose }: UpdateProfileMod
       setIsEditMode(false);
       // Reload page to update user info in token
       window.location.reload();
-    } catch (error: any) {
+    } catch (error) {
+      notifyError(error);
     } finally {
       setLoading(false);
     }

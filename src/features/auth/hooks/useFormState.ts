@@ -7,7 +7,7 @@ interface UseFormStateReturn<T> {
   loading: boolean;
   success: boolean;
   message: string;
-  setFieldValue: (field: keyof T, value: any) => void;
+  setFieldValue: <K extends keyof T>(field: K, value: T[K]) => void;
   setError: (field: string, message: string) => void;
   setErrors: (errors: Record<string, string>) => void;
   clearErrors: () => void;
@@ -17,7 +17,7 @@ interface UseFormStateReturn<T> {
   reset: () => void;
 }
 
-export function useFormState<T extends Record<string, any>>(
+export function useFormState<T extends object>(
   initialValues: T
 ): UseFormStateReturn<T> {
   const [values, setValues] = useState<T>(initialValues);
@@ -26,7 +26,7 @@ export function useFormState<T extends Record<string, any>>(
   const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState("");
 
-  const setFieldValue = (field: keyof T, value: any) => {
+  const setFieldValue = <K extends keyof T>(field: K, value: T[K]) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     // Clear error for this field when value changes
     if (errors[field as string]) {

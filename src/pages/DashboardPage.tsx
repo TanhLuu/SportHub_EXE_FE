@@ -51,9 +51,8 @@ export default function DashboardPage() {
     load();
   }, []);
 
-  const today = new Date();
-
   const stats = useMemo(() => {
+    const today = new Date();
     const playing = tables.filter((t) => t.status === "Playing").length;
     const online = tables.filter((t) => t.device?.isOnline).length;
     const todaySessions = sessions.filter((s) => isSameDate(s.startTime, today)).length;

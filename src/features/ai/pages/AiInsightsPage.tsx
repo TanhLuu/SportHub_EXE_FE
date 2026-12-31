@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect } from "react";
-import { SparklesIcon, ArrowPathIcon, ExclamationTriangleIcon, LockClosedIcon, StarIcon } from "@heroicons/react/24/outline";
+import { SparklesIcon, ArrowPathIcon, ExclamationTriangleIcon, StarIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
-import { aiApi, AiHistoryEntry } from "../api/aiApi";
+import { aiApi, type AiHistoryEntry } from "../api/aiApi";
+import { subscriptionApi } from "../../subscription/api/subscriptionApi";
+import { isAxiosError } from "axios";
+import { getErrorMessage } from "../../../shared/utils/errors";
 import type { AiInsightResponse } from "../types/ai.types";
 import { decodeToken, getAccessToken, getVenueIdFromToken } from "../../../shared/utils/jwt";
 
@@ -39,27 +42,17 @@ export default function AiInsightsPage() {
   const isManager = role === "Manager";
   const isSuperAdmin = role === "SuperAdmin";
 
-  // Check Premium status on mount
+  // Read the plan from the subscription: asking for insights would run a paid AI analysis.
   useEffect(() => {
-    const checkPremium = async () => {
-      if (!venueId && !isSuperAdmin) return;
+    if (!venueId) return;
 
-      const targetId = venueId || venueInput.trim();
-      if (!targetId) return;
-
-      try {
-        await aiApi.getVenueInsights(targetId, undefined, undefined);
-      } catch (err: any) {
-        const status = err?.response?.status;
-        const msg = err?.response?.data?.message || err?.message || "";
-        if (status === 401 || status === 403 || msg.includes("Premium") || msg.includes("premium")) {
-          setPremiumRequired(true);
-        }
-      }
-    };
-
-    checkPremium();
-  }, []);
+    subscriptionApi
+      .getCurrent(venueId)
+      .then(({ plan, status }) => setPremiumRequired(plan !== "Premium" || status !== "Active"))
+      .catch((error) => {
+        if (isAxiosError(error) && error.response?.status === 404) setPremiumRequired(true);
+      });
+  }, [venueId]);
 
   const fetchHistory = useCallback(async (vid: string) => {
     setHistoryLoading(true);
@@ -88,11 +81,11 @@ export default function AiInsightsPage() {
       const result = await aiApi.getVenueInsights(targetId, filterFromDate || undefined, filterToDate || undefined);
       setData(result);
       await fetchHistory(targetId);
-    } catch (err: any) {
-      const status = err?.response?.status;
-      const msg = err?.response?.data?.message || err?.message || "Không thể lấy insights. Vui lòng thử lại.";
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      const msg = getErrorMessage(err, "Không thể lấy insights. Vui lòng thử lại.");
 
-      if (status === 401 || status === 403 || msg.includes("Premium") || msg.includes("premium")) {
+      if (status === 403 || msg.toLowerCase().includes("premium")) {
         setPremiumRequired(true);
       } else {
         setError(msg);
@@ -112,6 +105,7 @@ export default function AiInsightsPage() {
 
   const handleViewHistory = (entry: AiHistoryEntry) => {
     setData({
+      venueId: entry.venueId,
       summary: entry.summary,
       trend: entry.trend,
       recommendation: entry.recommendation,
@@ -186,7 +180,7 @@ export default function AiInsightsPage() {
                 </button>
                 {isManager && venueId && (
                   <button
-                    onClick={() => handleAnalyze(venueId)}
+                    onClick={() => handleAnalyze(venueId ?? undefined)}
                     disabled={loading}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
                     style={{ background: loading ? "#9ca3af" : "linear-gradient(135deg,#f59e0b,#d97706)" }}
@@ -266,7 +260,7 @@ export default function AiInsightsPage() {
                   />
                 </div>
                 <button
-                  onClick={() => handleAnalyze(venueId)}
+                  onClick={() => handleAnalyze(venueId ?? undefined)}
                   disabled={loading}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
                   style={{ background: loading ? "#9ca3af" : "linear-gradient(135deg,#f59e0b,#d97706)" }}

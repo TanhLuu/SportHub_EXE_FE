@@ -11,11 +11,7 @@ const navLinks = [
   { to: "/contact", label: "Liên hệ" },
 ];
 
-interface HeaderProps {
-  onSearch?: (query: string) => void;
-}
-
-export default function Header({ onSearch: _onSearch }: HeaderProps) {
+export default function Header() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [isUpdateProfileModalOpen, setIsUpdateProfileModalOpen] = useState(false);

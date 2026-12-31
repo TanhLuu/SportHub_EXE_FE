@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getErrorMessage } from "../../../shared/utils/errors";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { userApi } from "../api/userApi";
 import { decodeToken, getRoleFromPayload } from "../../../shared/utils/jwt";
@@ -24,7 +25,6 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: Props) {
   const token = localStorage.getItem("accessToken");
   const user = token ? decodeToken(token) : null;
   const role = getRoleFromPayload(user);
-  const defaultVenueId = (user?.venueId as string) || "";
 
   const isSuperAdmin = role === "SuperAdmin";
   const isManager = role === "Manager";
@@ -59,17 +59,13 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: Props) {
           ownerName: venueOwner.trim() || undefined,
         });
       } else {
-        if (!defaultVenueId) {
-          throw new Error("Không xác định được quán của bạn.");
-        }
-        await userApi.createStaff({ email, fullName, venueId: defaultVenueId });
+        await userApi.createStaff({ email, fullName });
       }
 
       onSuccess();
       onClose();
-    } catch (err: any) {
-      const message = err?.response?.data?.message || err?.message || "Tạo tài khoản thất bại. Vui lòng thử lại.";
-      setError(message);
+    } catch (err) {
+      setError(getErrorMessage(err, "Tạo tài khoản thất bại. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
@@ -195,7 +191,7 @@ export default function CreateUserModal({ isOpen, onClose, onSuccess }: Props) {
             </div>
           )}
 
-          {isManager && defaultVenueId && (
+          {isManager && (
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-700">
               <strong>Tài khoản sẽ được tạo cho quán của bạn.</strong>
             </div>

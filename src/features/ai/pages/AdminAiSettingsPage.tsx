@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getErrorMessage } from "../../../shared/utils/errors";
 import { Cog6ToothIcon, EyeIcon, EyeSlashIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
 import { aiApi } from "../api/aiApi";
@@ -38,7 +39,7 @@ export default function AdminAiSettingsPage() {
           apiKey: "",
         }));
       }
-    } catch (err: any) {
+    } catch {
       setError("Không thể tải cấu hình AI. Vui lòng thử lại.");
     } finally {
       setLoading(false);
@@ -61,9 +62,8 @@ export default function AdminAiSettingsPage() {
       setForm((f) => ({ ...f, apiKey: "" }));
       setShowKey(false);
       setSuccess("Cấu hình AI đã được lưu thành công!");
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || "Lưu thất bại. Vui lòng thử lại.";
-      setError(msg);
+    } catch (err) {
+      setError(getErrorMessage(err, "Lưu thất bại. Vui lòng thử lại."));
     } finally {
       setSaving(false);
     }

@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ClockIcon, CheckCircleIcon, ExclamationTriangleIcon, ArrowPathIcon, TrashIcon, EyeIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
-import { shiftApi, StaffOption } from "../api/shiftApi";
+import { shiftApi, type StaffOption } from "../api/shiftApi";
 import type { ShiftResponse, CreateShiftRequest } from "../types/shift.types";
 import { decodeToken, getRoleFromPayload } from "../../../shared/utils/jwt";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 function fmt(iso: string) {
   return new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "long", year: "numeric" });
@@ -28,7 +29,6 @@ export default function ShiftManagementPage() {
   const [checkingIn, setCheckingIn] = useState<string | null>(null);
   const [venueId, setVenueId] = useState("");
   const [staffs, setStaffs] = useState<StaffOption[]>([]);
-  const [loadingStaffs, setLoadingStaffs] = useState(false);
   const [selectedShift, setSelectedShift] = useState<ShiftResponse | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [deletingShift, setDeletingShift] = useState<string | null>(null);
@@ -36,69 +36,66 @@ export default function ShiftManagementPage() {
   const token = localStorage.getItem("accessToken");
   const user = token ? decodeToken(token) : null;
   const role = getRoleFromPayload(user);
-  const userId = user?.sub as string;
   const defaultVenueId = (user?.venueId as string) || "";
   const isManager = role === "SuperAdmin" || role === "Manager";
   const isStaff = role === "Staff";
 
-  useEffect(() => {
-    if (defaultVenueId) {
-      setVenueId(defaultVenueId);
-      if (isStaff) {
-        loadMyShifts(defaultVenueId, userId);
-      } else {
-        loadShifts(defaultVenueId);
-        loadStaffs();
-      }
-    } else if (isStaff && userId) {
-      loadMyShifts("", userId);
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  const loadStaffs = async () => {
-    setLoadingStaffs(true);
+  const loadStaffs = useCallback(async () => {
     try {
       const data = await shiftApi.getStaffs();
       setStaffs(data);
     } catch {
-      // ignore - manager may not have access
-    } finally {
-      setLoadingStaffs(false);
+      // The shift list still works without the staff picker.
+      setStaffs([]);
     }
-  };
+  }, []);
 
-  const loadShifts = async (vid: string) => {
+  const loadShifts = useCallback(async (vid: string) => {
     setLoading(true);
     setError("");
     try {
       const data = await shiftApi.getByVenue(vid);
       setShifts(data);
-    } catch (err: any) {
+    } catch {
       setError("Không thể tải danh sách ca làm.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadMyShifts = async (vid: string, uid: string) => {
+  const loadMyShifts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await shiftApi.getMyShifts(uid);
+      const data = await shiftApi.getMyShifts();
       setShifts(data);
-    } catch (err: any) {
+    } catch {
       setError("Không thể tải danh sách ca làm của bạn.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (defaultVenueId) {
+      setVenueId(defaultVenueId);
+      if (isStaff) {
+        loadMyShifts();
+      } else {
+        loadShifts(defaultVenueId);
+        loadStaffs();
+      }
+    } else if (isStaff) {
+      loadMyShifts();
+    } else {
+      setLoading(false);
+    }
+  }, [defaultVenueId, isStaff, loadStaffs, loadShifts, loadMyShifts]);
 
   const handleSearch = () => {
     if (venueId.trim()) {
       if (isStaff) {
-        loadMyShifts(venueId.trim(), userId);
+        loadMyShifts();
       } else {
         loadShifts(venueId.trim());
       }
@@ -113,12 +110,12 @@ export default function ShiftManagementPage() {
       await shiftApi.checkIn(shiftId);
       setSuccess("Check-in thành công!");
       if (isStaff) {
-        loadMyShifts(venueId, userId);
+        loadMyShifts();
       } else {
         loadShifts(venueId);
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Check-in thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Check-in thất bại."));
     } finally {
       setCheckingIn(null);
     }
@@ -132,8 +129,8 @@ export default function ShiftManagementPage() {
       await shiftApi.delete(shiftId);
       setSuccess("Xóa ca thành công!");
       loadShifts(venueId);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Xóa ca thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Xóa ca thất bại."));
     } finally {
       setDeletingShift(null);
     }
@@ -164,8 +161,8 @@ export default function ShiftManagementPage() {
       setSuccess("Tạo ca thành công!");
       form.reset();
       loadShifts(venueId);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Tạo ca thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Tạo ca thất bại."));
     } finally {
       setCreating(false);
     }

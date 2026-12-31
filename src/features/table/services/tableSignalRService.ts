@@ -1,64 +1,46 @@
 import * as signalR from "@microsoft/signalr";
-
-export interface TableStatusChangedPayload {
-  tableId: string;
-  tableName: string;
-  status: string;
-}
+import { getValidAccessToken } from "../../../shared/api/axiosAuth";
+import { API_CONFIG } from "../../../shared/config/api";
 
 class TableSignalRService {
   private connection: signalR.HubConnection | null = null;
+  private readonly listeners = new Set<() => void>();
 
-  async start() {
-    if (this.connection?.state === signalR.HubConnectionState.Connected) {
-      return;
-    }
+  /**
+   * Calls the listener whenever a table of the user's venue changes.
+   * The server chooses the venue from the token.
+   */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    void this.connect();
 
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      console.warn("No access token found, skipping TableHub SignalR connection");
-      return;
-    }
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
 
-    this.connection = new signalR.HubConnectionBuilder()
-      .withUrl(`${import.meta.env.VITE_API_BASE_URL}/hubs/tables`, {
-        accessTokenFactory: () => token,
-        transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
-        skipNegotiation: false,
+  private async connect(): Promise<void> {
+    if (this.connection || !localStorage.getItem("accessToken")) return;
+
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl(API_CONFIG.TABLE_HUB, {
+        // Called again for every reconnect; the token from page load has expired by then.
+        accessTokenFactory: getValidAccessToken,
       })
-      .withAutomaticReconnect({
-        nextRetryDelayInMilliseconds: () => 5000,
-      })
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 5000 })
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
+    const notify = () => this.listeners.forEach((listener) => listener());
+    connection.on("TableStatusChanged", notify);
+    connection.onreconnected(notify);
+    this.connection = connection;
+
     try {
-      await this.connection.start();
-      console.log("✅ SignalR Connected to Table Hub");
-    } catch (err) {
-      console.error("❌ SignalR TableHub connection error:", err);
-    }
-  }
-
-  onTableStatusChanged(callback: (payload: TableStatusChangedPayload) => void) {
-    if (!this.connection) return;
-    this.connection.on("TableStatusChanged", (raw: any) => {
-      callback({
-        tableId: raw.TableId ?? raw.tableId,
-        tableName: raw.TableName ?? raw.tableName,
-        status: raw.Status ?? raw.status,
-      });
-    });
-  }
-
-  offTableStatusChanged() {
-    this.connection?.off("TableStatusChanged");
-  }
-
-  async stop() {
-    if (this.connection) {
-      await this.connection.stop();
+      await connection.start();
+    } catch (error) {
       this.connection = null;
+      console.error("Live table updates are unavailable:", error);
     }
   }
 }

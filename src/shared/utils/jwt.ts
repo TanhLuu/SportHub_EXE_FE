@@ -9,9 +9,10 @@ export interface JwtPayload {
   iss?: string;
   aud?: string;
   email?: string;
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"?: string;
   username?: string;
   venueId?: string;
-  [key: string]: any;
+  [claim: string]: unknown;
 }
 
 const ROLE_ALIASES: Record<string, AppRole> = {
@@ -45,8 +46,11 @@ export const getRoleFromPayload = (payload?: JwtPayload | null): AppRole => {
     payload?.["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
     payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role"];
 
-  return normalizeRole(rawRole);
+  return normalizeRole(typeof rawRole === "string" ? rawRole : null);
 };
+
+export const getDisplayNameFromPayload = (payload?: JwtPayload | null): string =>
+  payload?.["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"] || payload?.username || payload?.email || "Tài khoản";
 
 export const getVenueIdFromToken = (): string | null => {
   const token = localStorage.getItem("accessToken");

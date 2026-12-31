@@ -5,6 +5,7 @@ import { subscriptionApi } from "../api/subscriptionApi";
 import { venueApi } from "../../venue/api/venueApi";
 import type { AssignSubscriptionRequest, SubscriptionHistoryItem } from "../types/subscription.types";
 import type { VenueResponse } from "../../venue/types/venue.types";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 const PLANS = ["Basic", "Premium"] as const;
 
@@ -68,7 +69,7 @@ export default function AdminSubscriptionPage() {
     try {
       const data = await venueApi.getAll();
       setVenues(Array.isArray(data) ? data.filter((v: VenueResponse) => v.status === "Approved" || v.status === "Pending") : []);
-    } catch (err: any) {
+    } catch {
       setError("Không thể tải danh sách quán.");
       setVenues([]);
     } finally {
@@ -122,8 +123,8 @@ export default function AdminSubscriptionPage() {
       // Refresh history
       const h = await subscriptionApi.getHistory(selectedVenue.id);
       setHistory(h);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Gán gói thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Gán gói thất bại."));
     } finally {
       setProcessing(false);
     }

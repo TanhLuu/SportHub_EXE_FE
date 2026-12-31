@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { decodeToken, getRoleFromPayload } from "../../../shared/utils/jwt";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 interface Props {
   onForgotPassword: () => void;
@@ -35,8 +36,8 @@ export default function LoginForm({ onForgotPassword }: Props) {
       } else {
         navigate("/", { replace: true });
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin."));
     } finally {
       setLoading(false);
     }

@@ -1,19 +1,22 @@
 // src/features/auth/pages/LoginPage.tsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoginForm from "../components/LoginForm";
 import ForgotPasswordForm from "../components/ForgotPasswordForm";
 import { venueApi } from "../../venue/api/venueApi";
 import type { RegisterVenueRequest } from "../../venue/types/venue.types";
 import { BuildingStorefrontIcon, ExclamationTriangleIcon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 type AuthView = "login" | "forgot" | "register";
 
 export default function LoginPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const mode = searchParams.get("mode") as AuthView | null;
-  const [view, setView] = useState<AuthView>(mode || "login");
+  const mode = searchParams.get("mode");
+  const view: AuthView = mode === "register" || mode === "forgot" ? mode : "login";
+  const setView = (next: AuthView) =>
+    setSearchParams(next === "login" ? {} : { mode: next }, { replace: true });
 
   const [regLoading, setRegLoading] = useState(false);
   const [regError, setRegError] = useState("");
@@ -26,12 +29,6 @@ export default function LoginPage() {
     managerEmail: "",
     managerFullName: "",
   });
-
-  useEffect(() => {
-    if (mode && ["login", "forgot", "register"].includes(mode)) {
-      setView(mode);
-    }
-  }, [mode]);
 
   const handleRegChange = (field: keyof RegisterVenueRequest) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setRegForm((f) => ({ ...f, [field]: e.target.value }));
@@ -52,8 +49,8 @@ export default function LoginPage() {
       await venueApi.register(regForm);
       setRegSuccess("Đăng ký thành công! Vui lòng đợi SuperAdmin phê duyệt.");
       setTimeout(() => setView("login"), 2500);
-    } catch (err: any) {
-      setRegError(err?.response?.data?.message || "Đăng ký thất bại. Vui lòng thử lại.");
+    } catch (err) {
+      setRegError(getErrorMessage(err, "Đăng ký thất bại. Vui lòng thử lại."));
     } finally {
       setRegLoading(false);
     }

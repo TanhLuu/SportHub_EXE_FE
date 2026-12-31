@@ -8,5 +8,5 @@ if (!envBaseUrl) {
 export const API_CONFIG = {
   BASE_URL: API_BASE_URL,
   API_URL: `${API_BASE_URL}/api`,
-  CHAT_HUB: `${API_BASE_URL}/hubs/chat`,
+  TABLE_HUB: `${API_BASE_URL}/hubs/tables`,
 };

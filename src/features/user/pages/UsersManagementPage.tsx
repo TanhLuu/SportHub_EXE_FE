@@ -15,6 +15,7 @@ import {
   XMarkIcon,
   EyeIcon,
 } from "@heroicons/react/24/outline";
+import { notifyError } from "../../../shared/utils/notify";
 
 export default function UsersManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -39,7 +40,8 @@ export default function UsersManagementPage() {
       setLoading(true);
       const data = await userApi.getAllUsers();
       setUsers(data);
-    } catch {
+    } catch (error) {
+      notifyError(error);
     } finally {
       setLoading(false);
     }
@@ -52,7 +54,8 @@ export default function UsersManagementPage() {
     try {
       await userApi.toggleActive(userId, isActive);
       await fetchUsers();
-    } catch {
+    } catch (error) {
+      notifyError(error);
     }
   };
 

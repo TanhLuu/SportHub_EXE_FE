@@ -4,7 +4,7 @@ import type { BilliardPaymentMethod, BilliardTable, SessionResponse } from "../t
 
 const BASE = "/tables";
 
-const withVenueId = (params: Record<string, any> = {}) => {
+const withVenueId = (params: Record<string, string> = {}) => {
   const venueId = getVenueIdFromToken();
   return venueId ? { ...params, venueId } : params;
 };
@@ -42,7 +42,7 @@ export const tableService = {
   },
   /** PATCH /api/tables/{id}/restore – khôi phục bàn đã ẩn (Admin only) */
   restore(tableId: string): Promise<void> {
-    return axiosAuth.patch(`${BASE}/${tableId}/restore`, { params: withVenueId() }).then(() => undefined);
+    return axiosAuth.patch(`${BASE}/${tableId}/restore`, undefined, { params: withVenueId() }).then(() => undefined);
   },
   /** PUT /api/tables/{id} – cập nhật tên, loại, giá */
   update(tableId: string, payload: UpdateTablePayload): Promise<void> {

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { BuildingStorefrontIcon, CheckCircleIcon, XCircleIcon, ArrowPathIcon, ExclamationTriangleIcon, EyeIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { BuildingStorefrontIcon, CheckCircleIcon, XCircleIcon, ArrowPathIcon, ExclamationTriangleIcon, EyeIcon } from "@heroicons/react/24/outline";
 import { DashboardLayout } from "../../../shared/components";
 import { venueApi } from "../api/venueApi";
 import type { VenueResponse } from "../types/venue.types";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 type VenueFilter = "All" | "Pending" | "Approved" | "Rejected";
 
@@ -38,12 +39,8 @@ export default function AdminVenueApprovalPage() {
     try {
       const data = await venueApi.getAll();
       setVenues(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      if (err?.response?.status === 401) {
-        setError("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.");
-      } else {
-        setError("Không thể tải danh sách quán.");
-      }
+    } catch (err) {
+      setError(getErrorMessage(err, "Không thể tải danh sách quán."));
       setVenues([]);
     } finally {
       setLoading(false);
@@ -66,8 +63,8 @@ export default function AdminVenueApprovalPage() {
         const updated = await venueApi.getDetail(venueId);
         setDetailVenue(updated);
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Phê duyệt thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Phê duyệt thất bại."));
     } finally {
       setProcessing(null);
     }
@@ -85,8 +82,8 @@ export default function AdminVenueApprovalPage() {
         const updated = await venueApi.getDetail(venueId);
         setDetailVenue(updated);
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Từ chối thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Từ chối thất bại."));
     } finally {
       setProcessing(null);
     }
@@ -104,8 +101,8 @@ export default function AdminVenueApprovalPage() {
         const updated = await venueApi.getDetail(venueId);
         setDetailVenue(updated);
       }
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Thao tác thất bại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Thao tác thất bại."));
     } finally {
       setProcessing(null);
     }
@@ -116,8 +113,8 @@ export default function AdminVenueApprovalPage() {
     try {
       const data = await venueApi.getDetail(venueId);
       setDetailVenue(data);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Không thể tải chi tiết quán.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Không thể tải chi tiết quán."));
     }
   };
 

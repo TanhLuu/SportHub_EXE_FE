@@ -146,14 +146,7 @@ export default function TablesManagementPage() {
 
   // Real-time: kết nối SignalR để nhận cập nhật trạng thái bàn ngay lập tức
   useEffect(() => {
-    tableSignalRService.start().then(() => {
-      tableSignalRService.onTableStatusChanged(() => {
-        loadTables();
-      });
-    });
-    return () => {
-      tableSignalRService.offTableStatusChanged();
-    };
+    return tableSignalRService.subscribe(loadTables);
   }, [loadTables]);
 
   // Đếm giây client-side mỗi giây cho bàn đang chơi

@@ -4,7 +4,6 @@ import type { User, UpdateProfileRequest, MyProfile } from "../types/user";
 export interface CreateStaffRequest {
   email: string;
   fullName: string;
-  venueId?: string;
 }
 
 export interface CreateManagerWithVenueRequest {
@@ -31,7 +30,7 @@ export const userApi = {
     await axiosAuth.post("/users/create-staff", data);
   },
 
-  createManager: async (data: { email: string; fullName: string }): Promise<void> => {
+  createManager: async (data: { email: string; fullName: string; venueId: string }): Promise<void> => {
     await axiosAuth.post("/users/create-manager", data);
   },
 

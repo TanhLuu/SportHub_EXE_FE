@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BuildingStorefrontIcon, ExclamationTriangleIcon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { venueApi } from "../api/venueApi";
 import type { RegisterVenueRequest } from "../types/venue.types";
+import { getErrorMessage } from "../../../shared/utils/errors";
 
 export default function VenueRegistrationPage() {
   const navigate = useNavigate();
@@ -38,8 +39,8 @@ export default function VenueRegistrationPage() {
       await venueApi.register(form);
       setSuccess("Đăng ký quán thành công! Vui lòng đợi SuperAdmin phê duyệt.");
       setTimeout(() => navigate("/login"), 2000);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Đăng ký thất bại. Vui lòng thử lại.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Đăng ký thất bại. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
